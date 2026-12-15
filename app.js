@@ -97,12 +97,15 @@ async function startCamera(){
     if(!navigator.mediaDevices?.getUserMedia)throw new Error("Браузер не предоставляет доступ к камере. Открой ссылку в Safari.");
     stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}}});
     video.srcObject=stream;await video.play();
+    // Убираем заглушку сразу после запуска видеопотока, не дожидаясь загрузки модели распознавания.
+    placeholder.remove();liveTag.textContent="ВИДЕО АКТИВНО · АНАЛИЗ ЗАГРУЖАЕТСЯ";liveTag.style.display="block";
+    startBtn.textContent="Камера включена · загружаем анализ";stopBtn.disabled=false;
     const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
     detector=await FaceDetector.createFromOptions(vision,{
       baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",delegate:"GPU"},
       runningMode:"VIDEO",minDetectionConfidence:.45,minSuppressionThreshold:.3
     });
-    placeholder.remove();liveTag.textContent="КАМЕРА И АНАЛИЗ АКТИВНЫ";liveTag.style.display="block";startBtn.textContent="Камера включена";stopBtn.disabled=false;clearTrail();updateFrame();
+    liveTag.textContent="КАМЕРА И АНАЛИЗ АКТИВНЫ";liveTag.style.display="block";startBtn.textContent="Камера включена";stopBtn.disabled=false;clearTrail();updateFrame();
   }catch(err){
     console.error(err);stopCamera();startBtn.disabled=false;startBtn.textContent="Повторить запуск";
     let msg=err?.message||"Не удалось запустить камеру.";
