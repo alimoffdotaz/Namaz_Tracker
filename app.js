@@ -102,7 +102,7 @@ async function startCamera(){
       baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",delegate:"GPU"},
       runningMode:"VIDEO",minDetectionConfidence:.45,minSuppressionThreshold:.3
     });
-    placeholder.hidden=true;placeholder.style.display="none";liveTag.textContent="КАМЕРА И АНАЛИЗ АКТИВНЫ";liveTag.style.display="block";startBtn.textContent="Камера включена";stopBtn.disabled=false;clearTrail();updateFrame();
+    placeholder.remove();liveTag.textContent="КАМЕРА И АНАЛИЗ АКТИВНЫ";liveTag.style.display="block";startBtn.textContent="Камера включена";stopBtn.disabled=false;clearTrail();updateFrame();
   }catch(err){
     console.error(err);stopCamera();startBtn.disabled=false;startBtn.textContent="Повторить запуск";
     let msg=err?.message||"Не удалось запустить камеру.";
@@ -119,7 +119,7 @@ function stopCamera(){
   if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;
   if(detector){detector.close();detector=null;}
   if(canvas.width&&canvas.height)ctx.clearRect(0,0,canvas.width,canvas.height);
-  placeholder.hidden=false;liveTag.textContent="КАМЕРА ВЫКЛЮЧЕНА";
+  if(!placeholder.isConnected)video.parentElement.insertBefore(placeholder,liveTag);placeholder.hidden=false;placeholder.style.display="";liveTag.textContent="КАМЕРА ВЫКЛЮЧЕНА";
   startBtn.disabled=false;startBtn.textContent="Разрешить доступ и включить камеру";stopBtn.disabled=true;
   setText(faceStatus,"Ожидание");setText(faceDetail,"Включи камеру для проверки");clearTrail();
 }
