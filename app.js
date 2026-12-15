@@ -99,21 +99,34 @@ async function startCamera(){
     // Блок-заглушка удалён из HTML; над видео остаётся только статус работы.
     liveTag.textContent="ВИДЕО АКТИВНО · АНАЛИЗ ЗАГРУЖАЕТСЯ";liveTag.style.display="block";
     startBtn.textContent="Камера включена · загружаем анализ";stopBtn.disabled=false;
-    const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
-    detector=await FaceDetector.createFromOptions(vision,{
-      baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",delegate:"GPU"},
-      runningMode:"VIDEO",minDetectionConfidence:.45,minSuppressionThreshold:.3
-    });
-    liveTag.textContent="КАМЕРА И АНАЛИЗ АКТИВНЫ";liveTag.style.display="block";startBtn.textContent="Камера включена";stopBtn.disabled=false;clearTrail();updateFrame();
+    // Камера уже запущена. Ошибка загрузки модели не должна останавливать видеопоток.
+    try{
+      const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+      const modelAssetPath="https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite";
+      try{
+        detector=await FaceDetector.createFromOptions(vision,{baseOptions:{modelAssetPath,delegate:"GPU"},runningMode:"VIDEO",minDetectionConfidence:.45,minSuppressionThreshold:.3});
+      }catch(gpuError){
+        console.warn("GPU недоступен, пробуем CPU",gpuError);
+        detector=await FaceDetector.createFromOptions(vision,{baseOptions:{modelAssetPath,delegate:"CPU"},runningMode:"VIDEO",minDetectionConfidence:.45,minSuppressionThreshold:.3});
+      }
+      liveTag.textContent="КАМЕРА И АНАЛИЗ АКТИВНЫ";setText(faceStatus,"Анализ активен");startBtn.textContent="Камера включена";stopBtn.disabled=false;clearTrail();updateFrame();
+    }catch(modelError){
+      console.error("Камера работает, но модель анализа не загрузилась",modelError);
+      liveTag.textContent="ВИДЕО АКТИВНО · НЕТ АНАЛИЗА";
+      setText(faceStatus,"Камера работает");setText(faceDetail,"Не удалось загрузить распознавание: "+(modelError.message||"ошибка модели"));
+      startBtn.textContent="Камера включена · анализ недоступен";stopBtn.disabled=false;
+    }
   }catch(err){
-    console.error(err);stopCamera();startBtn.disabled=false;startBtn.textContent="Повторить запуск";
+    console.error(err);
+    if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}video.srcObject=null;
+    startBtn.disabled=false;startBtn.textContent="Повторить запуск";stopBtn.disabled=true;
     let msg=err?.message||"Не удалось запустить камеру.";
     if(err?.name==="NotAllowedError"||err?.name==="SecurityError"){
       msg="Доступ к камере запрещён или заблокирован.";
       cameraHelp.innerHTML="<strong>Как разрешить камеру на iPhone:</strong><ol><li>В Safari нажми aA слева от адреса сайта.</li><li>Настройки веб-сайта → Камера → Разрешить.</li><li>Обнови страницу и повтори запуск.</li></ol>";
       cameraHelp.hidden=false;
     }
-    setText(faceStatus,"Ошибка");setText(faceDetail,msg);
+    setText(faceStatus,"Ошибка запуска камеры");setText(faceDetail,msg);
   }
 }
 function stopCamera(){
