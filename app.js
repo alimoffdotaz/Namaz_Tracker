@@ -102,7 +102,7 @@ async function startCamera(){
       baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",delegate:"GPU"},
       runningMode:"VIDEO",minDetectionConfidence:.45,minSuppressionThreshold:.3
     });
-    placeholder.hidden=true;liveTag.textContent="КАМЕРА И АНАЛИЗ АКТИВНЫ";startBtn.textContent="Камера включена";stopBtn.disabled=false;clearTrail();updateFrame();
+    placeholder.hidden=true;placeholder.style.display="none";liveTag.textContent="КАМЕРА И АНАЛИЗ АКТИВНЫ";liveTag.style.display="block";startBtn.textContent="Камера включена";stopBtn.disabled=false;clearTrail();updateFrame();
   }catch(err){
     console.error(err);stopCamera();startBtn.disabled=false;startBtn.textContent="Повторить запуск";
     let msg=err?.message||"Не удалось запустить камеру.";
