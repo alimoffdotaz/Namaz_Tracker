@@ -1,4 +1,4 @@
-const CACHE="namaz-tracker-face-v7";
+const CACHE="namaz-tracker-face-v8";
 const SHELL=["./","./index.html","./styles.css","./app.js","./manifest.json"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL))));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))));
