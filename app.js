@@ -67,7 +67,7 @@ function avgVisibility(lm, ids) {
 
 function angleFromVertical(a,b) {
   const dx=b.x-a.x, dy=b.y-a.y;
-  return Math.abs(Math.atan2(dx, -dy)*180/Math.PI);
+  return Math.abs(Math.atan2(dx, dy)*180/Math.PI);
 }
 
 function classifyPose(lm) {
