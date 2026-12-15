@@ -1,64 +1,20 @@
 <!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#10251f">
-  <meta name="description" content="Локальный прототип распознавания положений тела во время намаза.">
-  <link rel="manifest" href="./manifest.json">
-  <link rel="stylesheet" href="./styles.css">
-  <title>Namaz Tracker — проверка камеры</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#10251f">
+<meta name="description" content="Диагностика обнаружения лица и траектории для Namaz Tracker.">
+<link rel="manifest" href="./manifest.json"><link rel="stylesheet" href="./styles.css"><title>Namaz Tracker — диагностика лица</title>
 </head>
-<body>
-  <main class="app">
-    <header class="top">
-      <div class="mark">NT</div>
-      <div><p class="eyebrow">ЭКСПЕРИМЕНТАЛЬНЫЙ ПРОТОТИП</p><h1>Namaz Tracker</h1></div>
-      <span class="privacy">● Локально</span>
-    </header>
-
-    <section class="notice">
-      <strong>Этап 1. Проверка обзора камеры</strong>
-      <p>Сейчас приложение проверяет, удаётся ли обнаружить тело и различать положения. Подсчёт ракатов пока не включён.</p>
-    </section>
-
-    <section class="camera-card">
-      <div class="video-wrap" id="videoWrap">
-        <video id="camera" autoplay playsinline muted></video>
-        <canvas id="overlay"></canvas>
-        <div class="placeholder" id="placeholder">
-          <div class="camera-icon">◎</div>
-          <strong>Камера не запущена</strong>
-          <span>Разреши доступ к фронтальной камере</span>
-        </div>
-        <div class="live-tag" id="liveTag">КАМЕРА ВЫКЛЮЧЕНА</div>
-      </div>
-      <div class="camera-actions">
-        <button id="startBtn" class="primary">Разрешить доступ и включить камеру</button>
-        <button id="stopBtn" class="secondary" disabled>Остановить</button>
-      </div>
-      <div id="cameraHelp" class="camera-help" hidden aria-live="polite"></div>
-      <p class="small">Изображение обрабатывается в браузере. Видео не записывается и не отправляется на сервер.</p>
-    </section>
-
-    <section class="status-grid">
-      <article class="stat"><span>Обнаружение тела</span><strong id="bodyStatus">Ожидание</strong><small id="bodyDetail">Нужен полный силуэт</small></article>
-      <article class="stat"><span>Распознанное положение</span><strong id="poseStatus">—</strong><small id="poseDetail">Ожидание камеры</small></article>
-      <article class="stat"><span>Качество обзора</span><strong id="viewStatus">Не проверено</strong><small id="viewDetail">Покажи тело в кадре</small></article>
-    </section>
-
-    <section class="guide">
-      <h2>Как расположить телефон</h2>
-      <ol>
-        <li>Положи телефон экраном вверх между мухром и коленями.</li>
-        <li>Если обзор недостаточный, постепенно сдвигай его ближе к мухру.</li>
-        <li>Перед тестом проверь, что камера видит тело и движения, не меняя обычное положение для намаза.</li>
-      </ol>
-      <p class="warning">Важно: если телефон лежит плоско, фронтальная камера обычно направлена вверх, а не горизонтально на человека. Поэтому сначала проверяем фактическую картинку. Возможно, понадобится небольшой наклон телефона.</p>
-    </section>
-
-    <footer>Namaz Tracker · Prototype 0.1 · Не использовать как подтверждённый счётчик намаза</footer>
-  </main>
-  <script type="module" src="./app.js"></script>
-</body>
-</html>
+<body><main class="app">
+<header class="top"><div class="mark">NT</div><div><p class="eyebrow">ДИАГНОСТИКА КАМЕРЫ</p><h1>Namaz Tracker</h1></div><span class="privacy">● Локально</span></header>
+<section class="notice"><strong>Этап 2. Отслеживание лица</strong><p>Проверяем появление, исчезновение, координаты и изменение размера лица. Приложение пока не определяет положения намаза и не считает rakats.</p></section>
+<section class="camera-card">
+<div class="video-wrap" id="videoWrap"><video id="camera" autoplay playsinline muted></video><canvas id="overlay"></canvas><div class="placeholder" id="placeholder"><div class="camera-icon">◎</div><strong>Камера не запущена</strong><span>Нажми кнопку, чтобы разрешить доступ</span></div><div class="live-tag" id="liveTag">КАМЕРА ВЫКЛЮЧЕНА</div></div>
+<div class="camera-actions"><button id="startBtn" class="primary">Разрешить доступ и включить камеру</button><button id="stopBtn" class="secondary" disabled>Остановить</button></div>
+<div id="cameraHelp" class="camera-help" hidden aria-live="polite"></div><p class="small">Обработка выполняется на телефоне. Видео и изображение лица не записываются и не отправляются.</p>
+</section>
+<section class="status-grid"><article class="stat"><span>Обнаружение лица</span><strong id="faceStatus">Ожидание</strong><small id="faceDetail">Включи камеру для проверки</small></article><article class="stat"><span>Движение лица</span><strong id="motionStatus">Ожидание</strong><small id="motionDetail">События появятся после обнаружения лица</small></article></section>
+<section class="events"><div class="events-head"><h2>События</h2><button id="clearLogBtn" class="secondary small-btn">Очистить</button></div><p class="small">События фиксируются по факту появления и исчезновения лица. Продолжительность положения не используется для классификации.</p><ol id="eventList" class="event-list"></ol></section>
+<section class="guide"><h2>Как провести проверку</h2><ol><li>Оставь телефон в том же положении, которое планируешь использовать во время намаза.</li><li>Выполни движения в обычном темпе, не подстраиваясь под приложение.</li><li>Проверь, как меняются рамка лица, координаты, размер и журнал событий.</li><li>После проверки пришли запись экрана с журналом событий.</li></ol><p class="warning">Это диагностический этап. По одной записи нельзя гарантировать, что события надёжно различают Ruku, обе Sajda, Julus и Tashahhud.</p></section>
+<footer>Namaz Tracker · Prototype 0.2 · Диагностика, не счётчик намаза</footer>
+</main><script type="module" src="./app.js"></script></body></html>
