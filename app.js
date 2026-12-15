@@ -7,6 +7,7 @@ const startBtn = document.querySelector("#startBtn");
 const stopBtn = document.querySelector("#stopBtn");
 const placeholder = document.querySelector("#placeholder");
 const liveTag = document.querySelector("#liveTag");
+const cameraHelp = document.querySelector("#cameraHelp");
 const bodyStatus = document.querySelector("#bodyStatus");
 const bodyDetail = document.querySelector("#bodyDetail");
 const poseStatus = document.querySelector("#poseStatus");
@@ -126,8 +127,12 @@ function updateFrame() {
 
 async function startCamera() {
   startBtn.disabled=true;
-  startBtn.textContent="Загрузка модели…";
+  startBtn.textContent="Запрашиваем разрешение…";
+  cameraHelp.hidden=true;
+  cameraHelp.textContent="";
   try {
+    if (!window.isSecureContext) throw new Error("Для доступа к камере открой приложение по защищённому адресу HTTPS.");
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error("Этот браузер не предоставляет доступ к камере. Открой ссылку в Safari или Chrome.");
     stream=await navigator.mediaDevices.getUserMedia({
       audio:false,
       video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}}
@@ -158,7 +163,16 @@ async function startCamera() {
     stopCamera();
     startBtn.disabled=false;
     startBtn.textContent="Повторить запуск";
-    const msg=err?.name==="NotAllowedError"?"Нет разрешения на камеру. Разреши доступ в настройках браузера.":err?.message||"Не удалось запустить камеру.";
+    let msg=err?.message||"Не удалось запустить камеру.";
+    if (err?.name==="NotAllowedError" || err?.name==="SecurityError") {
+      msg="Доступ к камере запрещён или ранее заблокирован.";
+      cameraHelp.innerHTML="<strong>Как разрешить камеру на iPhone:</strong><ol><li>В Safari нажми <b>aA</b> слева от адреса сайта.</li><li>Открой <b>Настройки веб-сайта</b> → <b>Камера</b> → <b>Разрешить</b>.</li><li>Обнови страницу и снова нажми кнопку разрешения.</li></ol><p>Если пункта нет: открой <b>Настройки iPhone → Приложения → Safari → Камера</b> и разреши доступ. Названия пунктов могут немного отличаться в зависимости от версии iOS.</p>";
+      cameraHelp.hidden=false;
+    } else if (err?.name==="NotFoundError" || err?.name==="DevicesNotFoundError") {
+      msg="Камера не найдена. Проверь, что она доступна и не используется другим приложением.";
+    } else if (err?.name==="NotReadableError" || err?.name==="TrackStartError") {
+      msg="Камера занята или не может запуститься. Закрой другие приложения, использующие камеру, и повтори попытку.";
+    }
     setMessage(bodyStatus,"Ошибка",bodyDetail,msg);
   }
 }
