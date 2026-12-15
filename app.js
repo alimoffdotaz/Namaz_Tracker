@@ -6,7 +6,6 @@ const ctx=canvas.getContext("2d");
 const startBtn=document.querySelector("#startBtn");
 const stopBtn=document.querySelector("#stopBtn");
 const clearBtn=document.querySelector("#clearLogBtn");
-const placeholder=document.querySelector("#placeholder");
 const liveTag=document.querySelector("#liveTag");
 const cameraHelp=document.querySelector("#cameraHelp");
 const faceStatus=document.querySelector("#faceStatus");
@@ -97,8 +96,8 @@ async function startCamera(){
     if(!navigator.mediaDevices?.getUserMedia)throw new Error("Браузер не предоставляет доступ к камере. Открой ссылку в Safari.");
     stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}}});
     video.srcObject=stream;await video.play();
-    // Убираем заглушку сразу после запуска видеопотока, не дожидаясь загрузки модели распознавания.
-    placeholder.remove();liveTag.textContent="ВИДЕО АКТИВНО · АНАЛИЗ ЗАГРУЖАЕТСЯ";liveTag.style.display="block";
+    // Блок-заглушка удалён из HTML; над видео остаётся только статус работы.
+    liveTag.textContent="ВИДЕО АКТИВНО · АНАЛИЗ ЗАГРУЖАЕТСЯ";liveTag.style.display="block";
     startBtn.textContent="Камера включена · загружаем анализ";stopBtn.disabled=false;
     const vision=await FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
     detector=await FaceDetector.createFromOptions(vision,{
@@ -122,7 +121,7 @@ function stopCamera(){
   if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;
   if(detector){detector.close();detector=null;}
   if(canvas.width&&canvas.height)ctx.clearRect(0,0,canvas.width,canvas.height);
-  if(!placeholder.isConnected)video.parentElement.insertBefore(placeholder,liveTag);placeholder.hidden=false;placeholder.style.display="";liveTag.textContent="КАМЕРА ВЫКЛЮЧЕНА";
+  liveTag.textContent="КАМЕРА ВЫКЛЮЧЕНА";
   startBtn.disabled=false;startBtn.textContent="Разрешить доступ и включить камеру";stopBtn.disabled=true;
   setText(faceStatus,"Ожидание");setText(faceDetail,"Включи камеру для проверки");clearTrail();
 }
