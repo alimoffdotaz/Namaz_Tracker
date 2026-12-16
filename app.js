@@ -15,10 +15,10 @@ const motionDetail=document.querySelector("#motionDetail");
 const eventList=document.querySelector("#eventList");
 
 let stream=null, detector=null, rafId=null, lastVideoTime=-1;
-let wasVisible=false, previous=null, eventNumber=0, trail=[], missedFrames=0;
+let wasVisible=false, previous=null, eventNumber=0, trail=[], missedFrames=0, trackStats=null;
 const MAX_TRAIL=24;
 // Краткие пропуски детектора сглаживаются по числу кадров, а не по времени намаза.
-const MAX_MISSED_FRAMES=6;
+const MAX_MISSED_FRAMES=12;
 
 function setText(el,value){el.textContent=value;}
 function resizeCanvas(){
@@ -38,7 +38,7 @@ function addEvent(label,detail){
   setText(motionStatus,label);
   setText(motionDetail,detail);
 }
-function clearTrail(){trail=[];previous=null;wasVisible=false;missedFrames=0;eventNumber=0;eventList.replaceChildren();setText(motionStatus,"Ожидание движения");setText(motionDetail,"События появятся после обнаружения лица");}
+function clearTrail(){trail=[];previous=null;wasVisible=false;missedFrames=0;trackStats=null;eventNumber=0;eventList.replaceChildren();setText(motionStatus,"Ожидание движения");setText(motionDetail,"События появятся после обнаружения лица");}
 function draw(detection){
   resizeCanvas();
   ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -64,9 +64,16 @@ function updateDetection(detection){
         setText(faceDetail,"Пропуск кадра "+missedFrames+" из "+MAX_MISSED_FRAMES+"; траектория сохранена");
         return;
       }
+      if(trackStats){
+        addEvent("Траектория лица",
+          "Начало X "+trackStats.start.xPct+"%, Y "+trackStats.start.yPct+"%, размер "+trackStats.start.sizePct+"%; "+
+          "конец X "+previous.xPct+"%, Y "+previous.yPct+"%, размер "+previous.sizePct+"%; "+
+          "диапазон X "+trackStats.minX+"–"+trackStats.maxX+"%, Y "+trackStats.minY+"–"+trackStats.maxY+"%; "+
+          "размер лица "+trackStats.minSize+"–"+trackStats.maxSize+"%; измерений "+trackStats.samples+".");
+      }
       addEvent("Лицо исчезло","Последняя область: "+previous.xPct+"% по X, "+previous.yPct+"% по Y; размер "+previous.sizePct+"% ширины кадра.");
     }
-    wasVisible=false;previous=null;missedFrames=0;trail=[];setText(faceStatus,"Лицо не обнаружено");setText(faceDetail,"В кадре нет распознанного лица");draw(null);return;
+    wasVisible=false;previous=null;missedFrames=0;trackStats=null;trail=[];setText(faceStatus,"Лицо не обнаружено");setText(faceDetail,"В кадре нет распознанного лица");draw(null);return;
   }
   // Если лицо снова найдено до порога, продолжаем прежнюю траекторию без ложного события «появилось».
   missedFrames=0;
@@ -78,11 +85,18 @@ function updateDetection(detection){
   const now={x,y,size,xPct:Math.round(x*100),yPct:Math.round(y*100),sizePct:Math.round(size*100)};
   if(!wasVisible){
     addEvent("Лицо появилось","X "+now.xPct+"%, Y "+now.yPct+"%, размер "+now.sizePct+"% ширины кадра.");
+    trackStats={start:now,minX:now.xPct,maxX:now.xPct,minY:now.yPct,maxY:now.yPct,minSize:now.sizePct,maxSize:now.sizePct,samples:1};
   } else if(previous){
     const dx=now.x-previous.x,dy=now.y-previous.y,ds=now.size-previous.size;
     const direction=(Math.abs(dx)+Math.abs(dy)<.008)?"почти без смещения":(Math.abs(dy)>=Math.abs(dx)?(dy<0?"движение вверх":"движение вниз"):(dx<0?"движение влево":"движение вправо"));
     setText(motionStatus,direction);
     setText(motionDetail,"ΔY "+(dy*100).toFixed(1)+" п.п.; изменение размера "+(ds*100).toFixed(1)+" п.п.");
+  }
+  if(trackStats){
+    trackStats.minX=Math.min(trackStats.minX,now.xPct);trackStats.maxX=Math.max(trackStats.maxX,now.xPct);
+    trackStats.minY=Math.min(trackStats.minY,now.yPct);trackStats.maxY=Math.max(trackStats.maxY,now.yPct);
+    trackStats.minSize=Math.min(trackStats.minSize,now.sizePct);trackStats.maxSize=Math.max(trackStats.maxSize,now.sizePct);
+    trackStats.samples++;
   }
   wasVisible=true;previous=now;
   trail.push({x,y});if(trail.length>MAX_TRAIL)trail.shift();
