@@ -15,8 +15,10 @@ const motionDetail=document.querySelector("#motionDetail");
 const eventList=document.querySelector("#eventList");
 
 let stream=null, detector=null, rafId=null, lastVideoTime=-1;
-let wasVisible=false, previous=null, eventNumber=0, trail=[];
+let wasVisible=false, previous=null, eventNumber=0, trail=[], missedFrames=0;
 const MAX_TRAIL=24;
+// Краткие пропуски детектора сглаживаются по числу кадров, а не по времени намаза.
+const MAX_MISSED_FRAMES=6;
 
 function setText(el,value){el.textContent=value;}
 function resizeCanvas(){
@@ -36,7 +38,7 @@ function addEvent(label,detail){
   setText(motionStatus,label);
   setText(motionDetail,detail);
 }
-function clearTrail(){trail=[];previous=null;wasVisible=false;eventNumber=0;eventList.replaceChildren();setText(motionStatus,"Ожидание движения");setText(motionDetail,"События появятся после обнаружения лица");}
+function clearTrail(){trail=[];previous=null;wasVisible=false;missedFrames=0;eventNumber=0;eventList.replaceChildren();setText(motionStatus,"Ожидание движения");setText(motionDetail,"События появятся после обнаружения лица");}
 function draw(detection){
   resizeCanvas();
   ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -54,9 +56,20 @@ function draw(detection){
 }
 function updateDetection(detection){
   if(!detection){
-    if(wasVisible){addEvent("Лицо исчезло","Последняя область: "+previous.xPct+"% по X, "+previous.yPct+"% по Y; размер "+previous.sizePct+"% ширины кадра.");}
-    wasVisible=false;previous=null;trail=[];setText(faceStatus,"Лицо не обнаружено");setText(faceDetail,"В кадре нет распознанного лица");draw(null);return;
+    if(wasVisible){
+      missedFrames++;
+      draw(null);
+      if(missedFrames<=MAX_MISSED_FRAMES){
+        setText(faceStatus,"Кратковременная потеря сигнала");
+        setText(faceDetail,"Пропуск кадра "+missedFrames+" из "+MAX_MISSED_FRAMES+"; траектория сохранена");
+        return;
+      }
+      addEvent("Лицо исчезло","Последняя область: "+previous.xPct+"% по X, "+previous.yPct+"% по Y; размер "+previous.sizePct+"% ширины кадра.");
+    }
+    wasVisible=false;previous=null;missedFrames=0;trail=[];setText(faceStatus,"Лицо не обнаружено");setText(faceDetail,"В кадре нет распознанного лица");draw(null);return;
   }
+  // Если лицо снова найдено до порога, продолжаем прежнюю траекторию без ложного события «появилось».
+  missedFrames=0;
   const b=detection.boundingBox;
   const x=(b.originX+b.width/2)/canvas.width;
   const y=(b.originY+b.height/2)/canvas.height;
